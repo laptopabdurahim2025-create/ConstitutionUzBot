@@ -10,6 +10,7 @@ import {
   SearchInput,
   Select,
   Skeleton,
+  UserAvatar,
 } from '@/components/ui';
 import { apiClient } from '@/services/api';
 import { useAppStore } from '@/stores/appStore';
@@ -21,6 +22,7 @@ interface AdminUserRow {
   username: string | null;
   firstName: string;
   lastName: string | null;
+  photoUrl?: string | null;
   status: 'active' | 'blocked';
   totalPoints: number;
   articlesReadCount: number;
@@ -192,11 +194,14 @@ export const AdminUsersTab: React.FC = () => {
                 key: 'user',
                 header: 'User',
                 render: (u) => (
-                  <div>
-                    <p className="font-semibold">{u.firstName}</p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      {u.username ? `@${u.username}` : ''} · {u.tgId}
-                    </p>
+                  <div className="flex items-center gap-2.5">
+                    <UserAvatar name={u.firstName} photoUrl={u.photoUrl} size="sm" />
+                    <div>
+                      <p className="font-semibold">{u.firstName}</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {u.username ? `@${u.username}` : ''} · {u.tgId}
+                      </p>
+                    </div>
                   </div>
                 ),
               },

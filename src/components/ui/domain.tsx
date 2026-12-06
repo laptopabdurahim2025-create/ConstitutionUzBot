@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AppIcon, type IconName } from './AppIcon';
 import { Badge, Card } from './primitives';
 import { pickLocalized } from '@/locales';
@@ -108,14 +108,28 @@ export const QuizCard: React.FC<{
 // ---------------- USER AVATAR ----------------
 export const UserAvatar: React.FC<{
   name: string;
+  photoUrl?: string | null;
   size?: 'sm' | 'md' | 'lg';
-}> = ({ name, size = 'md' }) => {
+}> = ({ name, photoUrl, size = 'md' }) => {
+  const [imgFailed, setImgFailed] = useState(false);
   const initials = (name || 'U')
     .split(/\s+/)
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() || '')
     .join('');
   const sizeCls = size === 'sm' ? 'w-8 h-8 text-xs' : size === 'lg' ? 'w-14 h-14 text-lg' : 'w-10 h-10 text-sm';
+
+  if (photoUrl && !imgFailed) {
+    return (
+      <img
+        src={photoUrl}
+        alt={name}
+        onError={() => setImgFailed(true)}
+        className={`${sizeCls} rounded-full object-cover shrink-0 ring-2 ring-[#D4AF62]/50 bg-[#102A43]`}
+      />
+    );
+  }
+
   return (
     <div
       className={`${sizeCls} rounded-full bg-gradient-to-br from-[#102A43] to-[#2563EB] text-white font-semibold flex items-center justify-center shrink-0 ring-2 ring-[#D4AF62]/40`}

@@ -9,17 +9,16 @@ export const MAIN_MENU_BUTTONS = {
   HELP: 'ℹ️ Yordam',
 };
 
-export function buildMainReplyKeyboard(miniAppUrl = null) {
-  const miniAppBtn = miniAppUrl
-    ? { text: MAIN_MENU_BUTTONS.MINI_APP, web_app: { url: miniAppUrl } }
-    : { text: MAIN_MENU_BUTTONS.MINI_APP };
-
+export function buildMainReplyKeyboard() {
+  // Note: Telegram Reply Keyboard `web_app` buttons launch Mini Apps with empty `initData`.
+  // Keeping `📱 Mini App` as a standard reply button sends an Inline `web_app` launcher
+  // which always provides full cryptographically verified `initData` + user profile & photo.
   return {
     keyboard: [
       [{ text: MAIN_MENU_BUTTONS.CONSTITUTION }, { text: MAIN_MENU_BUTTONS.SEARCH }],
       [{ text: MAIN_MENU_BUTTONS.QUIZ }, { text: MAIN_MENU_BUTTONS.FAVORITES }],
       [{ text: MAIN_MENU_BUTTONS.STATS }, { text: MAIN_MENU_BUTTONS.LEADERBOARD }],
-      [miniAppBtn, { text: MAIN_MENU_BUTTONS.HELP }],
+      [{ text: MAIN_MENU_BUTTONS.MINI_APP }, { text: MAIN_MENU_BUTTONS.HELP }],
     ],
     resize_keyboard: true,
     is_persistent: true,

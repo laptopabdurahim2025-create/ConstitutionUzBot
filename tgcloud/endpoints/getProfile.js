@@ -8,7 +8,10 @@ export default async function (_input, ctx) {
   const { user, preferences, admin } = await upsertTelegramUser(ctx.initData.user);
   const [stats, bootstrap] = await Promise.all([getUserStatistics(user.id), getOwnerBootstrapStatus()]);
   return {
-    user,
+    user: {
+      ...user,
+      photoUrl: user.photoUrl ?? ctx.initData.user?.photo_url ?? null,
+    },
     preferences,
     admin: admin
       ? {

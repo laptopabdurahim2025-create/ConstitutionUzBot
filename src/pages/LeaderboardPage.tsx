@@ -68,7 +68,7 @@ export const LeaderboardPage: React.FC = () => {
                 <span className="w-7 text-center text-sm font-bold text-[#102A43] dark:text-[#D4AF62]">
                   #{row.rank}
                 </span>
-                <UserAvatar name={row.firstName} size="sm" />
+                <UserAvatar name={row.firstName} photoUrl={row.photoUrl} size="sm" />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{row.firstName}</p>
                   <p className="text-[11px] text-[var(--text-muted)]">

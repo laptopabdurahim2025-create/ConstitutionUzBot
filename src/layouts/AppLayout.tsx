@@ -4,7 +4,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { AppIcon, IconButton, ToastContainer, type IconName } from '@/components/ui';
 import { useAppStore } from '@/stores/appStore';
 import { getTranslations } from '@/locales';
-import { getWebApp, hapticSelection } from '@/services/telegram';
+import { getWebApp, hapticSelection, isTelegramWebViewWithoutInitData } from '@/services/telegram';
 
 export const NavigationBar: React.FC = () => {
   const navigate = useNavigate();
@@ -30,7 +30,9 @@ export const NavigationBar: React.FC = () => {
     <header className="sticky top-0 z-[30] bg-[var(--bg-surface)]/92 backdrop-blur-md border-b border-[var(--border-subtle)]">
       {!isTelegram && (
         <div className="bg-[#102A43] text-[#F8FAFC] text-[11px] px-3 py-1.5 text-center border-b border-[#D4AF62]/30">
-          {t.common.previewBanner}
+          {isTelegramWebViewWithoutInitData()
+            ? 'Telegram menyusini yangilash uchun botda /start bosing va inline «📱 Mini Appni ochish» tugmasidan foydalaning.'
+            : t.common.previewBanner}
         </div>
       )}
       <div className="max-w-3xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">

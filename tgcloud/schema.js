@@ -9,6 +9,7 @@ export const users = table(
     username: text('username'),
     firstName: text('first_name').notNull().default(''),
     lastName: text('last_name'),
+    photoUrl: text('photo_url'),
     languageCode: text('language_code').default('uz'),
     isPremium: boolean('is_premium').notNull().default(false),
     status: text('status').notNull().default('active'), // 'active' | 'blocked'

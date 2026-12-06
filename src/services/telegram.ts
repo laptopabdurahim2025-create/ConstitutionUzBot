@@ -6,6 +6,7 @@ export interface TelegramWebAppUser {
   username?: string;
   language_code?: string;
   is_premium?: boolean;
+  photo_url?: string;
 }
 
 export interface ServerlessCallError extends Error {
@@ -97,6 +98,15 @@ export function getWebApp(): TelegramWebAppInstance | null {
 export function isTelegramRuntime(): boolean {
   const wa = getWebApp();
   return Boolean(wa && typeof wa.initData === 'string' && wa.initData.length > 0 && wa.Serverless?.call);
+}
+
+export function isTelegramWebViewWithoutInitData(): boolean {
+  const wa = getWebApp();
+  return Boolean(wa && wa.platform && wa.platform !== 'unknown' && (!wa.initData || wa.initData.length === 0));
+}
+
+export function getTelegramUserHint(): TelegramWebAppUser | null {
+  return getWebApp()?.initDataUnsafe?.user ?? null;
 }
 
 export function initTelegramWebApp(): { colorScheme: 'light' | 'dark'; startParam: string | null; langHint: string } {

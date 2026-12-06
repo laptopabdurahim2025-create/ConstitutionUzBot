@@ -10,6 +10,7 @@ import {
   SearchInput,
   Skeleton,
   StatCard,
+  UserAvatar,
 } from '@/components/ui';
 import { useAppStore } from '@/stores/appStore';
 import { getTranslations, pickLocalized, tInterpolate } from '@/locales';
@@ -64,8 +65,14 @@ export const HomePage: React.FC = () => {
             </h1>
             <p className="text-xs text-slate-200/90">{t.home.subtitle}</p>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-            <AppIcon name="Scale" size="lg" className="text-[#D4AF62]" />
+          <div className="shrink-0">
+            {user?.photoUrl ? (
+              <UserAvatar name={user.firstName} photoUrl={user.photoUrl} size="md" />
+            ) : (
+              <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
+                <AppIcon name="Scale" size="lg" className="text-[#D4AF62]" />
+              </div>
+            )}
           </div>
         </div>
 

@@ -224,6 +224,15 @@ export async function seedConstitutionData({ force = false } = {}) {
 }
 
 export async function seedQuizzesAndAchievements({ force = false } = {}) {
+  const existingQCount = await db.$count(questions);
+  if (!force && existingQCount >= QUESTIONS_DATA.length) {
+    const existingQuizCount = await db.$count(quizzes);
+    const existingAchCount = await db.$count(achievements);
+    if (existingQuizCount >= QUIZZES_DATA.length && existingAchCount >= ACHIEVEMENTS_DATA.length) {
+      return;
+    }
+  }
+
   await ensureAdminRolesSeeded();
 
   for (const ach of ACHIEVEMENTS_DATA) {
@@ -248,7 +257,6 @@ export async function seedQuizzesAndAchievements({ force = false } = {}) {
       .run();
   }
 
-  const existingQCount = await db.$count(questions);
   const quizIdBySlug = new Map();
 
   for (const qz of QUIZZES_DATA) {

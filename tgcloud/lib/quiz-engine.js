@@ -405,7 +405,7 @@ export async function getLeaderboard({ period = 'all_time', page = 1, pageSize =
     const daysBack = period === 'daily' ? 0 : 6;
     const cutoff = new Date(Date.now() - daysBack * 86_400_000).toISOString().slice(0, 10);
     rows = await db.all(
-      sql`SELECT u.id AS userId, u.first_name AS firstName, u.username, u.articles_read_count AS articlesReadCount, u.quizzes_completed_count AS quizzesCompletedCount, u.streak_days AS streakDays,
+      sql`SELECT u.id AS userId, u.first_name AS firstName, u.username, u.photo_url AS photoUrl, u.articles_read_count AS articlesReadCount, u.quizzes_completed_count AS quizzesCompletedCount, u.streak_days AS streakDays,
           COALESCE(SUM(da.points_earned), 0) AS points
           FROM users u
           LEFT JOIN daily_activity da ON da.user_id = u.id AND da.activity_date >= ${cutoff}
@@ -417,7 +417,7 @@ export async function getLeaderboard({ period = 'all_time', page = 1, pageSize =
     );
   } else {
     rows = await db.all(
-      sql`SELECT u.id AS userId, u.first_name AS firstName, u.username, u.articles_read_count AS articlesReadCount, u.quizzes_completed_count AS quizzesCompletedCount, u.streak_days AS streakDays,
+      sql`SELECT u.id AS userId, u.first_name AS firstName, u.username, u.photo_url AS photoUrl, u.articles_read_count AS articlesReadCount, u.quizzes_completed_count AS quizzesCompletedCount, u.streak_days AS streakDays,
           u.total_points AS points
           FROM users u
           WHERE u.status = 'active'
@@ -431,6 +431,7 @@ export async function getLeaderboard({ period = 'all_time', page = 1, pageSize =
     userId: Number(r.userId),
     firstName: r.firstName,
     username: r.username,
+    photoUrl: r.photoUrl || null,
     points: Number(r.points || 0),
     articlesReadCount: Number(r.articlesReadCount || 0),
     quizzesCompletedCount: Number(r.quizzesCompletedCount || 0),

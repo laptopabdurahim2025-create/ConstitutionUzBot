@@ -23,7 +23,7 @@ export const ProfilePage: React.FC = () => {
   return (
     <div className="space-y-4">
       <Card className="flex items-center gap-4">
-        <UserAvatar name={user?.firstName || 'User'} size="lg" />
+        <UserAvatar name={user?.firstName || 'User'} photoUrl={user?.photoUrl} size="lg" />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-base font-bold truncate">

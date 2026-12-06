@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { apiClient } from '@/services/api';
-import { getWebApp, initTelegramWebApp, isTelegramRuntime } from '@/services/telegram';
+import { getTelegramUserHint, getWebApp, initTelegramWebApp, isTelegramRuntime } from '@/services/telegram';
 import type {
   AdminContext,
   ConstitutionArticle,
@@ -134,13 +134,38 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   bootstrap: async () => {
     const tgInfo = initTelegramWebApp();
-    set({ loading: true, error: null, isTelegram: isTelegramRuntime() });
+    const tgHint = getTelegramUserHint();
+    const currentUser = get().user;
+    set({
+      loading: !get().initialized,
+      error: null,
+      isTelegram: isTelegramRuntime(),
+      ...(tgHint && !currentUser
+        ? {
+            user: {
+              id: 0,
+              tgId: tgHint.id,
+              username: tgHint.username ?? null,
+              firstName: tgHint.first_name,
+              lastName: tgHint.last_name ?? null,
+              photoUrl: tgHint.photo_url ?? null,
+              totalPoints: 0,
+              articlesReadCount: 0,
+              quizzesCompletedCount: 0,
+              streakDays: 0,
+            },
+          }
+        : {}),
+    });
     try {
       const dash = await apiClient.getDashboard();
       set({
         initialized: true,
         loading: false,
-        user: dash.user,
+        user: {
+          ...dash.user,
+          photoUrl: dash.user.photoUrl ?? tgHint?.photo_url ?? null,
+        },
         preferences: dash.preferences || DEFAULT_PREFS,
         admin: dash.admin,
         ownerBootstrapped: dash.ownerBootstrapped,

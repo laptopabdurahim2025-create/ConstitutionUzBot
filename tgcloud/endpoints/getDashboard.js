@@ -11,46 +11,23 @@ export default async function (_input, ctx) {
   await ensureCoreSeeded();
   const { user, preferences, admin } = await upsertTelegramUser(ctx.initData.user);
 
-  const [overview, stats, sectionsList, recentFavs, unreadNotifs, lastReadRow, bootstrap] = await Promise.all([
+  const [overview, stats, sectionsList, recentFavs, unreadNotifs, hist, bootstrap] = await Promise.all([
     getConstitutionOverview(),
     getUserStatistics(user.id),
     listSections(),
     listFavorites(user.id, { page: 1, pageSize: 4 }),
     db.$count(notifications, and(eq(notifications.userId, user.id), eq(notifications.isRead, false))),
     db
-      .select({
-        articleId: readingHistory.articleId,
-        lastReadAt: readingHistory.lastReadAt,
-        articleNumber: articles.articleNumber,
-        titleUz: articles.titleUz,
-        titleRu: articles.titleRu,
-        titleEn: articles.titleEn,
-        bodyUz: articles.bodyUz,
-        bodyRu: articles.bodyRu,
-        bodyEn: articles.bodyEn,
-      })
+      .select()
       .from(readingHistory)
       .where(eq(readingHistory.userId, user.id))
       .orderBy(desc(readingHistory.lastReadAt))
       .limit(1)
-      .get()
-      .then(async (row) => {
-        if (!row) return null;
-        return row;
-      })
-      .catch(() => null),
+      .get(),
     getOwnerBootstrapStatus(),
   ]);
 
-  // Note: readingHistory query above didn't join articles in query builder cleanly if columns are from another table; let's resolve continueReading safely
   let continueReading = null;
-  const hist = await db
-    .select()
-    .from(readingHistory)
-    .where(eq(readingHistory.userId, user.id))
-    .orderBy(desc(readingHistory.lastReadAt))
-    .limit(1)
-    .get();
   if (hist) {
     const art = await db.select().from(articles).where(eq(articles.id, hist.articleId)).get();
     if (art) {
@@ -67,7 +44,6 @@ export default async function (_input, ctx) {
       };
     }
   }
-  void lastReadRow;
 
   return {
     user: {
@@ -76,6 +52,7 @@ export default async function (_input, ctx) {
       username: user.username,
       firstName: user.firstName,
       lastName: user.lastName,
+      photoUrl: user.photoUrl ?? ctx.initData.user?.photo_url ?? null,
       totalPoints: user.totalPoints,
       articlesReadCount: user.articlesReadCount,
       quizzesCompletedCount: user.quizzesCompletedCount,

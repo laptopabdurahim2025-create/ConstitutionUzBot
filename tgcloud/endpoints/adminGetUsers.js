@@ -103,6 +103,7 @@ export default async function (input, ctx) {
         username: u.username,
         firstName: u.firstName,
         lastName: u.lastName,
+        photoUrl: u.photoUrl ?? null,
         status: u.status,
         botBlocked: u.botBlocked,
         totalPoints: u.totalPoints,

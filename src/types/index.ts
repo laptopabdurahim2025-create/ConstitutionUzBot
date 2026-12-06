@@ -10,6 +10,7 @@ export interface UserProfile {
   username: string | null;
   firstName: string;
   lastName: string | null;
+  photoUrl?: string | null;
   status?: 'active' | 'blocked';
   totalPoints: number;
   articlesReadCount: number;
@@ -228,6 +229,7 @@ export interface LeaderboardEntry {
   userId: number;
   firstName: string;
   username: string | null;
+  photoUrl?: string | null;
   points: number;
   articlesReadCount: number;
   quizzesCompletedCount: number;
