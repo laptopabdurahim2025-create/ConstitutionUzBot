@@ -63,7 +63,7 @@ export async function upsertTelegramUser(tgUser, { markBotStarted = false, enfor
         username: tgUser.username ?? existing.username,
         firstName: tgUser.first_name || existing.firstName,
         lastName: tgUser.last_name ?? existing.lastName,
-        photoUrl: tgUser.photo_url ?? existing.photoUrl,
+        photoUrl: tgUser.photo_url !== undefined ? tgUser.photo_url || null : existing.photoUrl,
         languageCode: tgUser.language_code ? suggestedLang : existing.languageCode,
         isPremium: tgUser.is_premium !== undefined ? Boolean(tgUser.is_premium) : existing.isPremium,
         botStarted: markBotStarted ? true : existing.botStarted,
