@@ -1,0 +1,29 @@
+{
+  "status": "VERIFIED",
+  "generatedAt": "2026-12-06T14:35:28.992Z",
+  "checksum": "adc8b0bdcacc815c31227a526428aa3b1bd004178feab46ec5d9f9d205152d56",
+  "sources": {
+    "lexUz": "https://lex.uz/docs/-6445145",
+    "lexRu": "https://lex.uz/docs/6445147",
+    "govOz": "https://constitution.gov.uz/oz",
+    "govRu": "https://constitution.gov.uz/ru",
+    "govEn": "https://constitution.gov.uz/en"
+  },
+  "sourceVersion": "Oʻzbekiston Respublikasi Konstitutsiyasi (30.04.2023; OʻRQ-1158, 13.07.2026 / 25.07.2026 tahriri)",
+  "counts": {
+    "preambleParagraphsUz": 10,
+    "preambleParagraphsRu": 10,
+    "preambleParagraphsEn": 10,
+    "sections": 6,
+    "chapters": 27,
+    "articles": 155,
+    "amendedArticles2026": [
+      15,
+      109,
+      131,
+      134,
+      151
+    ]
+  },
+  "outputFile": "tgcloud/lib/data/constitution.js"
+}
