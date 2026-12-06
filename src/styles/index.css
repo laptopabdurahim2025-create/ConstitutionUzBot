@@ -1,6 +1,8 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   /* Brand Tokens */
   --brand-navy: #102A43;
   --brand-blue: #2563EB;
@@ -35,6 +37,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg-canvas: #081523;
   --bg-surface: #0F2236;
   --bg-subtle: #16304B;

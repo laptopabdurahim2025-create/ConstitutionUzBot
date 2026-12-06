@@ -363,7 +363,7 @@ export const ArticleReaderPage: React.FC = () => {
             value={reportMsg}
             onChange={(e) => setReportMsg(e.target.value)}
             placeholder={t.reader.reportPlaceholder}
-            className="w-full p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-sm"
+            className="w-full p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#2563EB]"
           />
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={() => setShowReportModal(false)}>

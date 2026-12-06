@@ -73,8 +73,17 @@ export const AdminOverviewTab: React.FC<{ data: OverviewData; onRefresh: () => v
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.dailySeries.map((d) => ({ ...d, label: d.date.slice(5) }))}>
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} stroke="#94A3B8" />
-                <Tooltip />
-                <Bar dataKey="dau" name="DAU" fill="#102A43" radius={[4, 4, 0, 0]} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                  }}
+                  labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
+                />
+                <Bar dataKey="dau" name="DAU" fill="#37BFC0" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="articlesRead" name="Articles" fill="#2563EB" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="quizzesCompleted" name="Quizzes" fill="#D4AF62" radius={[4, 4, 0, 0]} />
               </BarChart>

@@ -1,13 +1,35 @@
 import { api, db, EndpointError } from 'sdk';
 import { eq, and, desc, gte } from 'sdk/db';
-import { announcements, users, admins } from '../schema.js';
+import { announcements, notifications, users, admins } from '../schema.js';
 import { ensureCoreSeeded } from '../lib/seed.js';
 import { upsertTelegramUser } from '../lib/users.js';
 import { requireAdminPermission } from '../lib/permissions.js';
 import { logAudit } from '../lib/audit.js';
 import { assertNonEmptyString } from '../lib/validation.js';
 
-async function resolveTargets(audience) {
+async function resolveTargets(audience, targetTgId = null) {
+  if (audience === 'single') {
+    const idNum = Number(targetTgId);
+    if (!Number.isInteger(idNum) || idNum <= 0) {
+      throw new EndpointError('Valid targetTgId is required for single-user messaging', {
+        code: 'INVALID_TARGET',
+      });
+    }
+    const targetUser = await db.select().from(users).where(eq(users.tgId, idNum)).get();
+    if (!targetUser) {
+      throw new EndpointError('Selected user was not found in registered users', {
+        code: 'USER_NOT_FOUND',
+      });
+    }
+    if (targetUser.status !== 'active' || targetUser.botBlocked || !targetUser.botStarted) {
+      throw new EndpointError(
+        'Cannot message this user: user has blocked the bot, is suspended, or has not started the bot yet',
+        { code: 'TARGET_UNREACHABLE' },
+      );
+    }
+    return [targetUser];
+  }
+
   if (audience === 'admins') {
     const adminRows = await db.select().from(admins).where(eq(admins.isActive, true)).all();
     const adminIds = new Set(adminRows.map((a) => a.tgId));
@@ -59,15 +81,27 @@ export default async function (input, ctx) {
     return { items };
   }
 
-  const audience = ['all', 'active_7d', 'admins'].includes(input?.audience) ? input.audience : 'all';
+  const audience = ['all', 'active_7d', 'admins', 'single'].includes(input?.audience) ? input.audience : 'all';
+  const targetTgId = input?.targetTgId ? Number(input.targetTgId) : null;
 
   if (action === 'preview') {
-    const targets = await resolveTargets(audience);
-    return { audience, targetCount: targets.length };
+    const targets = await resolveTargets(audience, targetTgId);
+    return {
+      audience,
+      targetCount: targets.length,
+      targetUser:
+        audience === 'single' && targets[0]
+          ? {
+              tgId: targets[0].tgId,
+              firstName: targets[0].firstName,
+              username: targets[0].username,
+            }
+          : null,
+    };
   }
 
   const title = assertNonEmptyString(input?.title || 'Eʼlon', 'title', { max: 200 });
-  const messageHtml = assertNonEmptyString(input?.messageHtml, 'messageHtml', { min: 5, max: 3800 });
+  const messageHtml = assertNonEmptyString(input?.messageHtml, 'messageHtml', { min: 2, max: 3800 });
 
   if (action === 'test') {
     try {
@@ -85,14 +119,16 @@ export default async function (input, ctx) {
   }
 
   if (action === 'send') {
-    const targets = await resolveTargets(audience);
+    const targets = await resolveTargets(audience, targetTgId);
+    const audienceLabel = audience === 'single' ? `single:${targets[0].tgId}` : audience;
+
     const [record] = await db
       .insert(announcements)
       .values({
         createdByTgId: actor.tgId,
         title,
         messageHtml,
-        audience,
+        audience: audienceLabel,
         status: 'draft',
         totalTargets: targets.length,
       })
@@ -103,9 +139,7 @@ export default async function (input, ctx) {
     let failureCount = 0;
     const errors = [];
 
-    // Safe paced delivery (batches of 20 with brief yield)
-    for (let i = 0; i < targets.length; i++) {
-      const target = targets[i];
+    for (const target of targets) {
       try {
         await api.sendMessage({
           chat_id: target.tgId,
@@ -113,6 +147,23 @@ export default async function (input, ctx) {
           parse_mode: 'HTML',
         });
         successCount += 1;
+
+        if (audience === 'single') {
+          await db
+            .insert(notifications)
+            .values({
+              userId: target.id,
+              type: 'announcement',
+              titleUz: title,
+              titleRu: title,
+              titleEn: title,
+              bodyUz: messageHtml.replace(/<[^>]+>/g, ''),
+              bodyRu: messageHtml.replace(/<[^>]+>/g, ''),
+              bodyEn: messageHtml.replace(/<[^>]+>/g, ''),
+              isRead: false,
+            })
+            .run();
+        }
       } catch (err) {
         failureCount += 1;
         if (err?.code === 403) {
@@ -147,10 +198,10 @@ export default async function (input, ctx) {
     await logAudit({
       actorTgId: actor.tgId,
       actorRole: actor.roleCode,
-      action: 'broadcast.send',
-      targetEntity: 'announcement',
-      targetId: record.id,
-      metadata: { audience, totalTargets: targets.length, successCount, failureCount },
+      action: audience === 'single' ? 'broadcast.send_single' : 'broadcast.send',
+      targetEntity: audience === 'single' ? 'user' : 'announcement',
+      targetId: audience === 'single' ? String(targets[0].tgId) : String(record.id),
+      metadata: { audience: audienceLabel, totalTargets: targets.length, successCount, failureCount },
     });
 
     return { announcement: updated };

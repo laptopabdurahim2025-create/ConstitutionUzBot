@@ -4,6 +4,7 @@ import {
   Button,
   DataTable,
   Dialog,
+  Input,
   Modal,
   Pagination,
   SearchInput,
@@ -46,6 +47,8 @@ export const AdminUsersTab: React.FC = () => {
   const [detailData, setDetailData] = useState<Record<string, unknown> | null>(null);
   const [roleSelection, setRoleSelection] = useState('');
   const [confirmBlockUser, setConfirmBlockUser] = useState<AdminUserRow | null>(null);
+  const [directMsgTitle, setDirectMsgTitle] = useState('');
+  const [directMsgBody, setDirectMsgBody] = useState('');
   const [mutating, setMutating] = useState(false);
 
   const loadUsers = async (p = page, q = search, st = statusFilter) => {
@@ -121,6 +124,32 @@ export const AdminUsersTab: React.FC = () => {
 
   const canBlock = admin?.permissions.includes('users.block');
   const canAssignRoles = admin?.permissions.includes('users.roles');
+  const canBroadcast = admin?.permissions.includes('broadcast.send');
+
+  const handleSendDirect = async () => {
+    if (!selected || !directMsgBody.trim()) return;
+    setMutating(true);
+    try {
+      const res = (await apiClient.adminBroadcast({
+        action: 'send',
+        audience: 'single',
+        targetTgId: selected.tgId,
+        title: directMsgTitle.trim() || 'Constitution UZ',
+        messageHtml: directMsgBody.trim(),
+      })) as { announcement: { successCount: number; failureCount: number } };
+      setDirectMsgTitle('');
+      setDirectMsgBody('');
+      if (res.announcement.successCount > 0) {
+        pushToast('success', 'Message delivered');
+      } else {
+        pushToast('error', 'Failed to deliver message');
+      }
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : t.common.errorTitle);
+    } finally {
+      setMutating(false);
+    }
+  };
 
   return (
     <div className="space-y-3">
@@ -254,6 +283,34 @@ export const AdminUsersTab: React.FC = () => {
                 />
                 <Button variant="primary" size="sm" loading={mutating} onClick={handleAssignRole}>
                   {t.common.save}
+                </Button>
+              </div>
+            )}
+
+            {canBroadcast && (
+              <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+                <p className="font-semibold text-[var(--text-primary)]">{t.admin.sendDirectMessage}</p>
+                <Input
+                  value={directMsgTitle}
+                  onChange={(e) => setDirectMsgTitle(e.target.value)}
+                  placeholder={t.admin.broadcastTitle}
+                />
+                <textarea
+                  rows={3}
+                  value={directMsgBody}
+                  onChange={(e) => setDirectMsgBody(e.target.value)}
+                  placeholder={t.admin.broadcastBody}
+                  className="w-full p-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#2563EB]"
+                />
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon="Send"
+                  disabled={directMsgBody.trim().length < 2}
+                  loading={mutating}
+                  onClick={handleSendDirect}
+                >
+                  {t.admin.sendDirectMessage}
                 </Button>
               </div>
             )}

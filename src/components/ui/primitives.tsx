@@ -226,7 +226,7 @@ export const Select: React.FC<SelectProps> = ({ label, options, className = '', 
         {...rest}
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <option key={o.value} value={o.value} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
             {o.label}
           </option>
         ))}

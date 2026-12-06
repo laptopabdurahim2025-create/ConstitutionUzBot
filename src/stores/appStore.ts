@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { apiClient } from '@/services/api';
-import { initTelegramWebApp, isTelegramRuntime } from '@/services/telegram';
+import { getWebApp, initTelegramWebApp, isTelegramRuntime } from '@/services/telegram';
 import type {
   AdminContext,
   ConstitutionArticle,
@@ -121,6 +121,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     const resolved = themePref === 'system' ? fallbackScheme : themePref;
     if (typeof document !== 'undefined') {
       document.documentElement.classList.toggle('dark', resolved === 'dark');
+    }
+    try {
+      const wa = getWebApp();
+      wa?.setHeaderColor?.(resolved === 'dark' ? '#0F2236' : '#FFFFFF');
+      wa?.setBackgroundColor?.(resolved === 'dark' ? '#081523' : '#F8FAFC');
+    } catch {
+      // ignore if unsupported by host client
     }
     set({ resolvedTheme: resolved });
   },

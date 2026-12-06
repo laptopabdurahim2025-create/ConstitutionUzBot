@@ -5,7 +5,7 @@ import { AppLayout } from '@/layouts/AppLayout';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ErrorState, Skeleton } from '@/components/ui';
 import { useAppStore } from '@/stores/appStore';
-import { initTelegramWebApp } from '@/services/telegram';
+import { getWebApp, initTelegramWebApp } from '@/services/telegram';
 import { getTranslations } from '@/locales';
 
 const HomePage = lazy(() => import('@/pages/HomePage').then((m) => ({ default: m.HomePage })));
@@ -65,12 +65,30 @@ const DeepLinkHandler: React.FC = () => {
 };
 
 const AppRoutes: React.FC = () => {
-  const { initialized, error, preferences, bootstrap } = useAppStore();
+  const { initialized, error, preferences, bootstrap, applyTheme } = useAppStore();
   const t = getTranslations(preferences.uiLanguage);
 
   useEffect(() => {
     bootstrap();
   }, [bootstrap]);
+
+  useEffect(() => {
+    const wa = getWebApp();
+    if (!wa?.onEvent) return;
+    const onThemeChanged = () => {
+      if (preferences.theme === 'system') {
+        applyTheme('system', wa.colorScheme === 'dark' ? 'dark' : 'light');
+      }
+    };
+    wa.onEvent('themeChanged', onThemeChanged);
+    return () => {
+      try {
+        wa.offEvent('themeChanged', onThemeChanged);
+      } catch {
+        // noop
+      }
+    };
+  }, [preferences.theme, applyTheme]);
 
   if (initialized && error) {
     return (

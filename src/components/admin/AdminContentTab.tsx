@@ -275,7 +275,7 @@ export const AdminContentTab: React.FC = () => {
                 rows={6}
                 value={editArticle.bodyUz}
                 onChange={(e) => setEditArticle({ ...editArticle, bodyUz: e.target.value })}
-                className="w-full p-2.5 rounded-xl bg-[var(--bg-subtle)] text-xs"
+                className="w-full p-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#2563EB]"
               />
             </div>
             <div className="flex justify-end gap-2">

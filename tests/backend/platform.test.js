@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 const sdk = await import('sdk');
 const schema = await import('../../tgcloud/schema.js');
 const seed = await import('../../tgcloud/lib/seed.js');
+const ownerConfig = await import('../../tgcloud/lib/owner-config.js');
 
 const getDashboard = (await import('../../tgcloud/endpoints/getDashboard.js')).default;
 const getSections = (await import('../../tgcloud/endpoints/getSections.js')).default;
@@ -23,6 +24,7 @@ const adminGetOverview = (await import('../../tgcloud/endpoints/adminGetOverview
 const adminGetUsers = (await import('../../tgcloud/endpoints/adminGetUsers.js')).default;
 const adminUpdateUser = (await import('../../tgcloud/endpoints/adminUpdateUser.js')).default;
 const adminManageContent = (await import('../../tgcloud/endpoints/adminManageContent.js')).default;
+const adminBroadcast = (await import('../../tgcloud/endpoints/adminBroadcast.js')).default;
 const adminGetAuditLogs = (await import('../../tgcloud/endpoints/adminGetAuditLogs.js')).default;
 const adminSeedContent = (await import('../../tgcloud/endpoints/adminSeedContent.js')).default;
 
@@ -30,7 +32,7 @@ const messageHandler = (await import('../../tgcloud/handlers/message.js')).defau
 const callbackHandler = (await import('../../tgcloud/handlers/callback_query.js')).default;
 const inlineHandler = (await import('../../tgcloud/handlers/inline_query.js')).default;
 
-const OWNER_TG_ID = 900001;
+const OWNER_TG_ID = ownerConfig.INITIAL_OWNER_TG_ID || 900001;
 const USER_TG_ID = 100001;
 const OTHER_USER_TG_ID = 100002;
 
@@ -152,12 +154,16 @@ test('4. RBAC authorization, protected owner invariant & admin CMS + audit logs'
   );
   await assert.rejects(
     () => adminSeedContent({ action: 'bootstrap_owner' }, alisherCtx),
-    (err) => err instanceof sdk.EndpointError && err.parameters.code === 'OWNER_BOOTSTRAP_LOCKED',
+    (err) =>
+      err instanceof sdk.EndpointError &&
+      ['OWNER_BOOTSTRAP_LOCKED', 'OWNER_ALREADY_EXISTS'].includes(err.parameters.code),
   );
 
-  // Register owner & bootstrap via server-side bootstrap helper
+  // Register owner & bootstrap if not already auto-bootstrapped from INITIAL_OWNER_TG_ID
   await getDashboard({}, ctxFor(OWNER_TG_ID, 'owner_abdurahim', 'Abdurahim'));
-  await seed.bootstrapOwner(OWNER_TG_ID);
+  if (!ownerConfig.INITIAL_OWNER_TG_ID) {
+    await seed.bootstrapOwner(OWNER_TG_ID);
+  }
 
   const ownerDash = await getDashboard({}, ctxFor(OWNER_TG_ID, 'owner_abdurahim', 'Abdurahim'));
   assert.equal(ownerDash.admin.roleCode, 'owner');
@@ -217,6 +223,23 @@ test('4. RBAC authorization, protected owner invariant & admin CMS + audit logs'
 
   const logsRes = await adminGetAuditLogs({ action: 'logs' }, ctxFor(OWNER_TG_ID, 'owner_abdurahim', 'Abdurahim'));
   assert.ok(logsRes.items.length >= 3);
+
+  // Single-user targeted message (mark botStarted=true first since test registered via Mini App)
+  await sdk.db.update(schema.users).set({ botStarted: true }).where(sdk.eq(schema.users.tgId, USER_TG_ID)).run();
+  sdk.resetMockApiCalls();
+  const singleRes = await adminBroadcast(
+    {
+      action: 'send',
+      audience: 'single',
+      targetTgId: USER_TG_ID,
+      title: 'Shaxsiy xabar',
+      messageHtml: 'Salom Alisher!',
+    },
+    ctxFor(OWNER_TG_ID, 'owner_abdurahim', 'Abdurahim'),
+  );
+  assert.equal(singleRes.announcement.totalTargets, 1);
+  assert.equal(singleRes.announcement.successCount, 1);
+  assert.ok(sdk.mockApiCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === USER_TG_ID));
 });
 
 test('5. Telegram bot handlers (/start, /help, direct article, invalid callback, inline query)', async () => {

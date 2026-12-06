@@ -224,7 +224,16 @@ export const HomePage: React.FC = () => {
                   </linearGradient>
                 </defs>
                 <XAxis dataKey="date" tick={{ fontSize: 10 }} stroke="#94A3B8" />
-                <ChartTooltip />
+                <ChartTooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                  }}
+                  labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
+                />
                 <Area type="monotone" dataKey="points" stroke="#2563EB" strokeWidth={2} fill="url(#actGrad)" />
               </AreaChart>
             </ResponsiveContainer>
