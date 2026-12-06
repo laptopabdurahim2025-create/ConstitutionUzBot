@@ -10,10 +10,10 @@
  * Only this numeric Telegram ID can be bootstrapped as the protected `owner`.
  * Ordinary users can never promote themselves via the Mini App or API.
  */
-export const INITIAL_OWNER_TG_ID = null;
+export const INITIAL_OWNER_TG_ID = 1323217434;
 
 /**
  * Optional deployed Mini App HTTPS URL (e.g. 'https://app12345.tgcloud.ai').
  * Once `npx tgcloud push` prints your app URL, you can set it here or in the Admin Settings panel.
  */
-export const INITIAL_MINI_APP_URL = null;
+export const INITIAL_MINI_APP_URL = 'https://app9251243533.tgcloud.ai';
