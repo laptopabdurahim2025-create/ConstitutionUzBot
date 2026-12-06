@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { AppLayout } from '@/layouts/AppLayout';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -139,9 +139,9 @@ const AppRoutes: React.FC = () => {
 export const App: React.FC = () => (
   <ErrorBoundary>
     <MotionConfig reducedMotion="user">
-      <HashRouter>
+      <BrowserRouter>
         <AppRoutes />
-      </HashRouter>
+      </BrowserRouter>
     </MotionConfig>
   </ErrorBoundary>
 );

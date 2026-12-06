@@ -259,13 +259,25 @@ export async function checkBotRateLimit(user) {
 }
 
 export async function sendMainMenu(chatId, text = 'Asosiy menyu:') {
-  const miniAppUrl = await getMiniAppUrl();
   await api.sendMessage({
     chat_id: chatId,
     text,
     parse_mode: 'HTML',
-    reply_markup: buildMainReplyKeyboard(miniAppUrl),
+    reply_markup: buildMainReplyKeyboard(),
   });
+}
+
+export async function syncBotMenuButton() {
+  const miniAppUrl = await getMiniAppUrl();
+  if (!miniAppUrl) return { updated: false };
+  await api.setChatMenuButton({
+    menu_button: {
+      type: 'web_app',
+      text: 'Mini App',
+      web_app: { url: miniAppUrl },
+    },
+  });
+  return { updated: true, url: miniAppUrl };
 }
 
 export async function sendArticlesBrowser(chatId, _page = 1, editMessageId = null, articlesData) {

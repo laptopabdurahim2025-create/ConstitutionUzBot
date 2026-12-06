@@ -3,6 +3,7 @@ import { bootstrapOwner, seedConstitutionData, seedQuizzesAndAchievements } from
 import { INITIAL_OWNER_TG_ID } from '../lib/owner-config.js';
 import { requireAdminPermission, getOwnerBootstrapStatus } from '../lib/permissions.js';
 import { logAudit } from '../lib/audit.js';
+import { syncBotMenuButton } from '../lib/bot.js';
 
 export default async function (input, ctx) {
   const action = input?.action || 'verify';
@@ -28,6 +29,19 @@ export default async function (input, ctx) {
       targetId: INITIAL_OWNER_TG_ID,
     });
     return res;
+  }
+
+  if (action === 'sync_menu_button') {
+    const actor = await requireAdminPermission(ctx?.initData?.user?.id, 'settings.manage');
+    const menuRes = await syncBotMenuButton();
+    await logAudit({
+      actorTgId: actor.tgId,
+      actorRole: actor.roleCode,
+      action: 'bot.sync_menu_button',
+      targetEntity: 'bot',
+      metadata: menuRes,
+    });
+    return menuRes;
   }
 
   // Re-import / re-verify Constitution dataset (admin-only)

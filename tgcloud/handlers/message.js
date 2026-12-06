@@ -62,8 +62,19 @@ export default async function (message) {
         chat_id: chatId,
         text: formatWelcomeHtml(user, overview),
         parse_mode: 'HTML',
-        reply_markup: buildMainReplyKeyboard(miniAppUrl),
+        reply_markup: buildMainReplyKeyboard(),
       });
+
+      if (!arg) {
+        await api.sendMessage({
+          chat_id: chatId,
+          text: '📱 <b>Constitution UZ Mini App</b> — toʻliq konstitutsiyaviy platforma:',
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [[buildMiniAppInlineButton('📱 Mini Appni ochish', miniAppUrl, 'home')]],
+          },
+        });
+      }
 
       if (arg) {
         const artMatch = arg.match(/^art_(\d{1,3})$/);
@@ -96,7 +107,7 @@ export default async function (message) {
       await api.sendMessage({
         chat_id: chatId,
         text: '📌 Asosiy menyu yangilandi. Kerakli boʻlimni tanlang:',
-        reply_markup: buildMainReplyKeyboard(miniAppUrl),
+        reply_markup: buildMainReplyKeyboard(),
       });
       return;
     }
