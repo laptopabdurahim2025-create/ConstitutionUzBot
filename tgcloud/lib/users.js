@@ -1,8 +1,9 @@
-import { db, EndpointError } from 'sdk';
-import { eq, desc, sql, and } from 'sdk/db';
+import { api, db, EndpointError } from 'sdk';
+import { eq, desc, sql, and, inArray } from 'sdk/db';
 import {
   users,
   userPreferences,
+  admins,
   achievements,
   userAchievements,
   dailyActivity,
@@ -10,8 +11,84 @@ import {
   quizAttempts,
   notifications,
 } from '../schema.js';
-import { normalizeLang, todayDateString, yesterdayDateString } from './validation.js';
+import { escapeHtml, normalizeLang, todayDateString, yesterdayDateString } from './validation.js';
 import { getAdminRecord } from './permissions.js';
+
+const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function uint8ToBase64(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i];
+    const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
+    const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    out += B64_CHARS[b0 >> 2];
+    out += B64_CHARS[((b0 & 3) << 4) | (b1 >> 4)];
+    out += i + 1 < bytes.length ? B64_CHARS[((b1 & 15) << 2) | (b2 >> 6)] : '=';
+    out += i + 2 < bytes.length ? B64_CHARS[b2 & 63] : '=';
+  }
+  return out;
+}
+
+export async function fetchTelegramProfilePhotoDataUrl(tgId) {
+  try {
+    const res = await api.getUserProfilePhotos({ user_id: Number(tgId), limit: 1 });
+    const photos = res?.photos;
+    if (!Array.isArray(photos) || photos.length === 0 || !Array.isArray(photos[0]) || photos[0].length === 0) {
+      return null;
+    }
+    // Use smallest thumbnail (typically 160x160 JPEG) to keep SQLite storage fast and tiny
+    const thumb = photos[0][0];
+    if (!thumb?.file_id) return null;
+    const bytes = await api.getFileContent(thumb.file_id);
+    if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 45_000) {
+      return null;
+    }
+    return `data:image/jpeg;base64,${uint8ToBase64(bytes)}`;
+  } catch {
+    return null;
+  }
+}
+
+async function notifyAdminsNewUser(newUser, now) {
+  try {
+    const adminRows = await db
+      .select()
+      .from(admins)
+      .where(and(eq(admins.isActive, true), inArray(admins.roleCode, ['owner', 'super_admin'])))
+      .all();
+
+    const targets = adminRows.filter((a) => Number(a.tgId) !== Number(newUser.tgId));
+    if (targets.length === 0) return;
+
+    const fullName = [newUser.firstName, newUser.lastName].filter(Boolean).join(' ').trim() || 'Foydalanuvchi';
+    const usernameLine = newUser.username ? `@${escapeHtml(newUser.username)}` : '<i>Mavjud emas</i>';
+    const utcTime = now.toISOString().replace('T', ' ').slice(0, 19);
+
+    const text = [
+      `🎉 <b>Yangi foydalanuvchi roʻyxatdan oʻtdi!</b>`,
+      ``,
+      `👤 Ism: <b>${escapeHtml(fullName)}</b>`,
+      `🆔 Telegram ID: <code>${newUser.tgId}</code>`,
+      `💬 Username: ${usernameLine}`,
+      `⏰ Vaqt (UTC): <code>${utcTime}</code>`,
+    ].join('\n');
+
+    for (const adm of targets) {
+      try {
+        await api.sendMessage({
+          chat_id: adm.tgId,
+          text,
+          parse_mode: 'HTML',
+        });
+      } catch (err) {
+        console.warn(`Failed to notify admin ${adm.tgId} of new user:`, err?.message || err);
+      }
+    }
+  } catch (err) {
+    console.warn('notifyAdminsNewUser error:', err?.message || err);
+  }
+}
 
 export async function upsertTelegramUser(tgUser, { markBotStarted = false, enforceNotBlocked = true } = {}) {
   if (!tgUser || !tgUser.id) {
@@ -24,6 +101,7 @@ export async function upsertTelegramUser(tgUser, { markBotStarted = false, enfor
   const existing = await db.select().from(users).where(eq(users.tgId, tgId)).get();
   let user;
   if (!existing) {
+    const resolvedPhoto = tgUser.photo_url || (await fetchTelegramProfilePhotoDataUrl(tgId));
     const [inserted] = await db
       .insert(users)
       .values({
@@ -31,7 +109,7 @@ export async function upsertTelegramUser(tgUser, { markBotStarted = false, enfor
         username: tgUser.username ?? null,
         firstName: tgUser.first_name || 'Foydalanuvchi',
         lastName: tgUser.last_name ?? null,
-        photoUrl: tgUser.photo_url ?? null,
+        photoUrl: resolvedPhoto,
         languageCode: suggestedLang,
         isPremium: Boolean(tgUser.is_premium),
         status: 'active',
@@ -56,14 +134,20 @@ export async function upsertTelegramUser(tgUser, { markBotStarted = false, enfor
       })
       .onConflictDoNothing({ target: userPreferences.userId })
       .run();
+
+    await notifyAdminsNewUser(user, now);
   } else {
+    let nextPhoto = tgUser.photo_url !== undefined ? tgUser.photo_url || null : existing.photoUrl;
+    if (!nextPhoto && markBotStarted) {
+      nextPhoto = await fetchTelegramProfilePhotoDataUrl(tgId);
+    }
     const [updated] = await db
       .update(users)
       .set({
         username: tgUser.username ?? existing.username,
         firstName: tgUser.first_name || existing.firstName,
         lastName: tgUser.last_name ?? existing.lastName,
-        photoUrl: tgUser.photo_url !== undefined ? tgUser.photo_url || null : existing.photoUrl,
+        photoUrl: nextPhoto,
         languageCode: tgUser.language_code ? suggestedLang : existing.languageCode,
         isPremium: tgUser.is_premium !== undefined ? Boolean(tgUser.is_premium) : existing.isPremium,
         botStarted: markBotStarted ? true : existing.botStarted,

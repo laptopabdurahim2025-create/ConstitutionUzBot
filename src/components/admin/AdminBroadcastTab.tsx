@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppIcon, Badge, Button, Card, Dialog, Input, SearchInput, Select } from '@/components/ui';
+import { AppIcon, Badge, Button, Card, Dialog, Input, SearchInput, Select, UserAvatar } from '@/components/ui';
 import { apiClient } from '@/services/api';
 import { useAppStore } from '@/stores/appStore';
 import { formatLocalizedDate, getTranslations } from '@/locales';
@@ -21,6 +21,7 @@ interface UserCandidate {
   username: string | null;
   firstName: string;
   lastName: string | null;
+  photoUrl?: string | null;
   status: string;
   botBlocked: boolean;
 }
@@ -160,13 +161,16 @@ export const AdminBroadcastTab: React.FC = () => {
           <div className="space-y-2.5 p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
             {selectedUser ? (
               <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[#2563EB]/40">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                    {t.admin.selectedRecipient}: {selectedUser.firstName} {selectedUser.lastName || ''}
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    {selectedUser.username ? `@${selectedUser.username} · ` : ''}ID: {selectedUser.tgId}
-                  </p>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <UserAvatar name={selectedUser.firstName} photoUrl={selectedUser.photoUrl} size="sm" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                      {t.admin.selectedRecipient}: {selectedUser.firstName} {selectedUser.lastName || ''}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {selectedUser.username ? `@${selectedUser.username} · ` : ''}ID: {selectedUser.tgId}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -200,13 +204,16 @@ export const AdminBroadcastTab: React.FC = () => {
                         }}
                         className="w-full px-3 py-2 text-left hover:bg-[var(--bg-subtle)] flex items-center justify-between gap-2 cursor-pointer"
                       >
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                            {u.firstName} {u.lastName || ''}
-                          </p>
-                          <p className="text-[11px] text-[var(--text-muted)]">
-                            {u.username ? `@${u.username} · ` : ''}ID: {u.tgId}
-                          </p>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <UserAvatar name={u.firstName} photoUrl={u.photoUrl} size="sm" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                              {u.firstName} {u.lastName || ''}
+                            </p>
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              {u.username ? `@${u.username} · ` : ''}ID: {u.tgId}
+                            </p>
+                          </div>
                         </div>
                         <Badge variant={u.status === 'active' && !u.botBlocked ? 'success' : 'danger'}>
                           {u.botBlocked ? 'Blocked bot' : u.status}

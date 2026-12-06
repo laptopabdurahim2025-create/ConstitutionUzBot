@@ -79,8 +79,16 @@ export const AdminUsersTab: React.FC = () => {
     setSelected(u);
     setRoleSelection(u.adminRole?.roleCode || '');
     try {
-      const detail = await apiClient.adminGetUsers({ action: 'detail', userId: u.id });
+      const detail = (await apiClient.adminGetUsers({ action: 'detail', userId: u.id })) as Record<string, unknown> & {
+        user?: { photoUrl?: string | null };
+      };
       setDetailData(detail);
+      if (detail?.user?.photoUrl) {
+        setSelected((prev) => (prev ? { ...prev, photoUrl: detail.user?.photoUrl ?? prev.photoUrl } : prev));
+        setItems((prev) =>
+          prev.map((row) => (row.id === u.id ? { ...row, photoUrl: detail.user?.photoUrl ?? row.photoUrl } : row)),
+        );
+      }
     } catch {
       setDetailData(null);
     }
@@ -252,6 +260,18 @@ export const AdminUsersTab: React.FC = () => {
       >
         {selected && (
           <div className="space-y-4 text-xs">
+            <div className="flex items-center gap-3">
+              <UserAvatar name={selected.firstName} photoUrl={selected.photoUrl} size="lg" />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[var(--text-primary)] truncate">
+                  {selected.firstName} {selected.lastName || ''}
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {selected.username ? `@${selected.username}` : 'No username'} · ID: {selected.tgId}
+                </p>
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-[var(--bg-subtle)]">
               <div>
                 <span className="text-[var(--text-muted)]">Joined:</span>{' '}

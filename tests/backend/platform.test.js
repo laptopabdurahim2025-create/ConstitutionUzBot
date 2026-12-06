@@ -244,8 +244,20 @@ test('4. RBAC authorization, protected owner invariant & admin CMS + audit logs'
 
 test('5. Telegram bot handlers (/start, /help, direct article, invalid callback, inline query)', async () => {
   sdk.resetMockApiCalls();
-  await messageHandler({ chat: { id: 555 }, from: { id: 555, first_name: 'Bobur' }, text: '/start' });
-  assert.ok(sdk.mockApiCalls.some((c) => c.method === 'sendMessage' && c.params.text.includes('Constitution UZ')));
+  await messageHandler({ chat: { id: 555 }, from: { id: 555, first_name: 'Bobur', username: 'bobur_uz' }, text: '/start' });
+  assert.ok(sdk.mockApiCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === 555 && c.params.text.includes('Constitution UZ')));
+  assert.ok(
+    sdk.mockApiCalls.some(
+      (c) =>
+        c.method === 'sendMessage' &&
+        c.params.chat_id === OWNER_TG_ID &&
+        c.params.text.includes('Yangi foydalanuvchi roʻyxatdan oʻtdi!') &&
+        c.params.text.includes('Bobur') &&
+        c.params.text.includes('@bobur_uz') &&
+        c.params.text.includes('555') &&
+        c.params.text.includes('Vaqt (UTC):'),
+    ),
+  );
 
   sdk.resetMockApiCalls();
   await messageHandler({ chat: { id: 555 }, from: { id: 555, first_name: 'Bobur' }, text: '15' });

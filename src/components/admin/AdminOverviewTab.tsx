@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, Tooltip } from 'recharts';
-import { Badge, Button, Card, DataTable, Input, StatCard } from '@/components/ui';
+import { Badge, Button, Card, DataTable, Input, StatCard, UserAvatar } from '@/components/ui';
 import { apiClient } from '@/services/api';
 import { useAppStore } from '@/stores/appStore';
 import { formatLocalizedDate, getTranslations } from '@/locales';
@@ -23,6 +23,7 @@ interface OverviewData {
     tgId: number;
     username: string | null;
     firstName: string;
+    photoUrl?: string | null;
     status: string;
     totalPoints: number;
     createdAt: string | number;
@@ -128,7 +129,16 @@ export const AdminOverviewTab: React.FC<{ data: OverviewData; onRefresh: () => v
         <DataTable
           rows={data.recentUsers}
           columns={[
-            { key: 'name', header: 'User', render: (u) => `${u.firstName}${u.username ? ` (@${u.username})` : ''}` },
+            {
+              key: 'name',
+              header: 'User',
+              render: (u) => (
+                <div className="flex items-center gap-2">
+                  <UserAvatar name={u.firstName} photoUrl={u.photoUrl} size="sm" />
+                  <span>{`${u.firstName}${u.username ? ` (@${u.username})` : ''}`}</span>
+                </div>
+              ),
+            },
             { key: 'tgId', header: 'TG ID', render: (u) => <span className="font-mono">{u.tgId}</span> },
             {
               key: 'status',

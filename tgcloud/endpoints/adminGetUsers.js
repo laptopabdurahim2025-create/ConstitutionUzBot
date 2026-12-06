@@ -2,7 +2,7 @@ import { db, EndpointError } from 'sdk';
 import { eq, desc, like, or, and, sql } from 'sdk/db';
 import { users, admins, favorites, quizAttempts, readingHistory } from '../schema.js';
 import { ensureCoreSeeded } from '../lib/seed.js';
-import { upsertTelegramUser } from '../lib/users.js';
+import { fetchTelegramProfilePhotoDataUrl, upsertTelegramUser } from '../lib/users.js';
 import { requireAdminPermission, ROLE_DEFINITIONS } from '../lib/permissions.js';
 import { parsePagination } from '../lib/validation.js';
 
@@ -20,6 +20,14 @@ export default async function (input, ctx) {
 
     if (!userRow) {
       throw new EndpointError('User not found', { code: 'USER_NOT_FOUND' });
+    }
+
+    if (!userRow.photoUrl) {
+      const fetchedPhoto = await fetchTelegramProfilePhotoDataUrl(userRow.tgId);
+      if (fetchedPhoto) {
+        await db.update(users).set({ photoUrl: fetchedPhoto }).where(eq(users.id, userRow.id)).run();
+        userRow.photoUrl = fetchedPhoto;
+      }
     }
 
     const [adminRow, favCount, recentAttempts, recentHistory] = await Promise.all([
@@ -93,6 +101,19 @@ export default async function (input, ctx) {
 
   const favCounts = await db.all(sql`SELECT user_id AS userId, COUNT(*) AS cnt FROM favorites GROUP BY user_id`);
   const favMap = new Map(favCounts.map((r) => [Number(r.userId), Number(r.cnt)]));
+
+  // Lazily backfill up to 5 missing profile photos when admin views user list
+  let backfilled = 0;
+  for (const u of rows) {
+    if (!u.photoUrl && backfilled < 5) {
+      backfilled += 1;
+      const fetched = await fetchTelegramProfilePhotoDataUrl(u.tgId);
+      if (fetched) {
+        u.photoUrl = fetched;
+        await db.update(users).set({ photoUrl: fetched }).where(eq(users.id, u.id)).run();
+      }
+    }
+  }
 
   return {
     items: rows.map((u) => {

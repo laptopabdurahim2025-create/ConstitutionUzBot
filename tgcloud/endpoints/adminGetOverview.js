@@ -60,6 +60,7 @@ export default async function (_input, ctx) {
         tgId: users.tgId,
         username: users.username,
         firstName: users.firstName,
+        photoUrl: users.photoUrl,
         status: users.status,
         totalPoints: users.totalPoints,
         articlesReadCount: users.articlesReadCount,
