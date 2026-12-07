@@ -248,7 +248,9 @@ const uz = {
     sendDirectMessage: 'Shaxsiy xabar yuborish',
     openTelegramProfile: 'Telegram profilini ochish',
     noUsername: 'Username yoʻq',
-    profileLinkFallback: 'Profil havolasi bot chatiga ham yuborildi (username boʻlmagani uchun).',
+    profileLinkFallback: 'Bot chatiga profil tugmasi yuborildi — ochish uchun bosing.',
+    profilePrivacyRestricted:
+      'Bu foydalanuvchining usernameʼi yoʻq va u Telegram maxfiylik sozlamalarida profil havolasini cheklab qoʻygan. "Shaxsiy xabar yuborish" orqali yozishingiz mumkin.',
     sendTest: 'Oʻzimga test yuborish',
     sendBroadcast: 'Hammaga yuborish',
     previewTargets: 'Qabul qiluvchilar sonini koʻrish',

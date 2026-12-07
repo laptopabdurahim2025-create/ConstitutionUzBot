@@ -250,7 +250,9 @@ const en: TranslationSchema = {
     sendDirectMessage: 'Send direct message',
     openTelegramProfile: 'Open Telegram Profile',
     noUsername: 'No username',
-    profileLinkFallback: 'Direct profile link also sent to your bot chat.',
+    profileLinkFallback: 'Profile button sent to bot chat — tap to open.',
+    profilePrivacyRestricted:
+      'This user has no username and restricted profile links in Telegram privacy settings. Use "Send direct message" instead.',
     sendTest: 'Send Test to Me',
     sendBroadcast: 'Send Broadcast',
     previewTargets: 'Preview Target Count',

@@ -164,7 +164,10 @@ export function shareArticleViaTelegram(articleNumber: number, title: string, ex
   }
 }
 
-export function openTelegramUserProfile(tgId: number, username?: string | null): 'tme' | 'tg_scheme' | 'browser' {
+export function openTelegramUserProfile(
+  tgId: number,
+  username?: string | null,
+): 'tme' | 'bot_fallback' | 'browser' {
   const wa = getWebApp();
   const cleanUser = username ? username.replace(/^@/, '').trim() : '';
   if (cleanUser) {
@@ -179,14 +182,26 @@ export function openTelegramUserProfile(tgId: number, username?: string | null):
     return 'browser';
   }
 
-  const tgUrl = `tg://user?id=${Number(tgId)}`;
-  if (typeof document !== 'undefined') {
-    const a = document.createElement('a');
-    a.href = tgUrl;
-    a.rel = 'noopener noreferrer';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  if (isTelegramRuntime()) {
+    // Raw tg://user?id= from inside Mini App WebView fails without a bot-resolved access_hash;
+    // callers send the bot-resolved inline button and switch directly to the bot chat.
+    return 'bot_fallback';
   }
-  return 'tg_scheme';
+
+  const tgUrl = `tg://user?id=${Number(tgId)}`;
+  if (typeof window !== 'undefined') {
+    window.open(tgUrl, '_blank', 'noopener,noreferrer');
+  }
+  return 'browser';
+}
+
+export function openTelegramBotChat(botUsername = 'ConstitutionUzBot'): void {
+  const cleanBot = botUsername.replace(/^@/, '').trim() || 'ConstitutionUzBot';
+  const url = `https://t.me/${cleanBot}`;
+  const wa = getWebApp();
+  if (wa?.openTelegramLink) {
+    wa.openTelegramLink(url);
+  } else if (typeof window !== 'undefined') {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
 }

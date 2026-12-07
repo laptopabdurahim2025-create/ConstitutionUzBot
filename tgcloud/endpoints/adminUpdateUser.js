@@ -2,10 +2,12 @@ import { api, db, EndpointError } from 'sdk';
 import { eq } from 'sdk/db';
 import { users, admins } from '../schema.js';
 import { ensureCoreSeeded } from '../lib/seed.js';
-import { upsertTelegramUser } from '../lib/users.js';
+import { sendUserProfileMessage, upsertTelegramUser } from '../lib/users.js';
 import { canModifyTargetAdmin, requireAdminPermission } from '../lib/permissions.js';
+import { getMiniAppUrl } from '../lib/bot.js';
 import { logAudit } from '../lib/audit.js';
-import { escapeHtml } from '../lib/validation.js';
+
+let cachedBotUsername = null;
 
 export default async function (input, ctx) {
   await ensureCoreSeeded();
@@ -113,14 +115,27 @@ export default async function (input, ctx) {
 
   if (action === 'send_profile_link') {
     const actor = await requireAdminPermission(ctx.initData.user.id, 'users.view');
-    const fullName = [targetUser.firstName, targetUser.lastName].filter(Boolean).join(' ').trim() || 'Foydalanuvchi';
-    const userLine = targetUser.username ? `@${escapeHtml(targetUser.username)}` : '<i>Username yoʻq</i>';
-    await api.sendMessage({
-      chat_id: actor.tgId,
-      text: `👤 <b>Foydalanuvchi profili:</b> <a href="tg://user?id=${targetUser.tgId}">${escapeHtml(fullName)}</a>\n🆔 Telegram ID: <code>${targetUser.tgId}</code>\n💬 Username: ${userLine}\n\n<i>Profilni ochish uchun ism ustiga bosing.</i>`,
-      parse_mode: 'HTML',
+    if (!cachedBotUsername) {
+      try {
+        const me = await api.getMe();
+        if (me?.username) cachedBotUsername = me.username;
+      } catch {
+        // fallback below
+      }
+    }
+    const miniAppUrl = await getMiniAppUrl().catch(() => null);
+    const result = await sendUserProfileMessage({
+      chatId: actor.tgId,
+      targetUser,
+      headerHtml: `👤 <b>Foydalanuvchi profili</b>`,
+      footerHtml: `<i>Profilga oʻtish uchun quyidagi tugmani bosing.</i>`,
+      miniAppUrl,
     });
-    return { sent: true };
+    return {
+      sent: result.sent,
+      privacyRestricted: result.privacyRestricted,
+      botUsername: cachedBotUsername || 'ConstitutionUzBot',
+    };
   }
 
   throw new EndpointError('Unknown user management action', { code: 'INVALID_ACTION' });

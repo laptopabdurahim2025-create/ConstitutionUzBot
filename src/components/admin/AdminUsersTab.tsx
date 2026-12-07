@@ -15,7 +15,7 @@ import {
   UserAvatar,
 } from '@/components/ui';
 import { apiClient } from '@/services/api';
-import { openTelegramUserProfile } from '@/services/telegram';
+import { openUserTelegramProfileWithFallback } from '@/lib/adminProfileLink';
 import { useAppStore } from '@/stores/appStore';
 import { formatLocalizedDate, getTranslations } from '@/locales';
 
@@ -165,16 +165,7 @@ export const AdminUsersTab: React.FC = () => {
   };
 
   const handleOpenTelegramProfile = async (tgId: number, username?: string | null) => {
-    const mode = openTelegramUserProfile(tgId, username);
-    if (mode === 'tg_scheme' && !username) {
-      // Also quietly send clickable tg://user mention link to admin's bot chat as guaranteed fallback
-      try {
-        await apiClient.adminUpdateUser({ action: 'send_profile_link', targetTgId: tgId });
-        pushToast('info', t.admin.profileLinkFallback);
-      } catch {
-        // ignore if bot chat unavailable
-      }
-    }
+    await openUserTelegramProfileWithFallback({ tgId, username }, pushToast, t);
   };
 
   return (

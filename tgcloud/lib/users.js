@@ -50,6 +50,63 @@ export async function fetchTelegramProfilePhotoDataUrl(tgId) {
   }
 }
 
+export async function sendUserProfileMessage({
+  chatId,
+  targetUser,
+  headerHtml,
+  extraLines = [],
+  footerHtml = '',
+  miniAppUrl = null,
+}) {
+  const fullName = [targetUser.firstName, targetUser.lastName].filter(Boolean).join(' ').trim() || 'Foydalanuvchi';
+  const cleanUser = targetUser.username ? String(targetUser.username).replace(/^@/, '').trim() : '';
+  const usernameLine = cleanUser ? `@${escapeHtml(cleanUser)}` : '<i>Username yoʻq</i>';
+  const profileUrl = cleanUser ? `https://t.me/${cleanUser}` : `tg://user?id=${targetUser.tgId}`;
+
+  const baseLines = [
+    headerHtml,
+    ``,
+    `👤 Ism: <a href="tg://user?id=${targetUser.tgId}">${escapeHtml(fullName)}</a>`,
+    `🆔 Telegram ID: <code>${targetUser.tgId}</code>`,
+    `💬 Username: ${usernameLine}`,
+    ...extraLines,
+  ];
+  const baseText = footerHtml ? [...baseLines, ``, footerHtml].join('\n') : baseLines.join('\n');
+
+  const backRow = miniAppUrl
+    ? [{ text: '🔙 Admin panelga qaytish', web_app: { url: `${String(miniAppUrl).replace(/\/$/, '')}/admin` } }]
+    : null;
+  const fullKeyboard = [[{ text: '👤 Telegram profilini ochish', url: profileUrl }]];
+  if (backRow) fullKeyboard.push(backRow);
+
+  try {
+    await api.sendMessage({
+      chat_id: chatId,
+      text: baseText,
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: fullKeyboard },
+    });
+    return { sent: true, privacyRestricted: false };
+  } catch (err) {
+    const desc = String(err?.description || err?.message || '');
+    if (desc.includes('BUTTON_USER_PRIVACY_RESTRICTED')) {
+      const restrictedText = [
+        ...baseLines,
+        ``,
+        `⚠️ <i>Foydalanuvchi Telegram maxfiylik sozlamalarida profil havolasini cheklab qoʻygan. Admin paneldagi "Shaxsiy xabar yuborish" orqali yozishingiz mumkin.</i>`,
+      ].join('\n');
+      await api.sendMessage({
+        chat_id: chatId,
+        text: restrictedText,
+        parse_mode: 'HTML',
+        ...(backRow ? { reply_markup: { inline_keyboard: [backRow] } } : {}),
+      });
+      return { sent: true, privacyRestricted: true };
+    }
+    throw err;
+  }
+}
+
 async function notifyAdminsNewUser(newUser, now) {
   try {
     const adminRows = await db
@@ -61,25 +118,15 @@ async function notifyAdminsNewUser(newUser, now) {
     const targets = adminRows.filter((a) => Number(a.tgId) !== Number(newUser.tgId));
     if (targets.length === 0) return;
 
-    const fullName = [newUser.firstName, newUser.lastName].filter(Boolean).join(' ').trim() || 'Foydalanuvchi';
-    const usernameLine = newUser.username ? `@${escapeHtml(newUser.username)}` : '<i>Mavjud emas</i>';
     const utcTime = now.toISOString().replace('T', ' ').slice(0, 19);
-
-    const text = [
-      `🎉 <b>Yangi foydalanuvchi roʻyxatdan oʻtdi!</b>`,
-      ``,
-      `👤 Ism: <a href="tg://user?id=${newUser.tgId}">${escapeHtml(fullName)}</a>`,
-      `🆔 Telegram ID: <code>${newUser.tgId}</code>`,
-      `💬 Username: ${usernameLine}`,
-      `⏰ Vaqt (UTC): <code>${utcTime}</code>`,
-    ].join('\n');
 
     for (const adm of targets) {
       try {
-        await api.sendMessage({
-          chat_id: adm.tgId,
-          text,
-          parse_mode: 'HTML',
+        await sendUserProfileMessage({
+          chatId: adm.tgId,
+          targetUser: newUser,
+          headerHtml: `🎉 <b>Yangi foydalanuvchi roʻyxatdan oʻtdi!</b>`,
+          extraLines: [`⏰ Vaqt (UTC): <code>${utcTime}</code>`],
         });
       } catch (err) {
         console.warn(`Failed to notify admin ${adm.tgId} of new user:`, err?.message || err);

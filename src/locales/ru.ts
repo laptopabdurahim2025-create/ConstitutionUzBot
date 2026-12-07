@@ -250,7 +250,9 @@ const ru: TranslationSchema = {
     sendDirectMessage: 'Отправить личное сообщение',
     openTelegramProfile: 'Открыть профиль в Telegram',
     noUsername: 'Нет username',
-    profileLinkFallback: 'Ссылка на профиль также отправлена в чат бота.',
+    profileLinkFallback: 'Кнопка профиля отправлена в чат бота — нажмите для перехода.',
+    profilePrivacyRestricted:
+      'У пользователя нет username и он ограничил ссылку на профиль в настройках приватности Telegram. Напишите ему через «Личное сообщение».',
     sendTest: 'Тест себе',
     sendBroadcast: 'Отправить всем',
     previewTargets: 'Проверить число получателей',
