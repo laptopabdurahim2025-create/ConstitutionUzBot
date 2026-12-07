@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, Tooltip } from 'recharts';
-import { Badge, Button, Card, DataTable, Input, StatCard, UserAvatar } from '@/components/ui';
+import { AppIcon, Badge, Button, Card, DataTable, Input, StatCard, UserAvatar } from '@/components/ui';
 import { apiClient } from '@/services/api';
+import { openTelegramUserProfile } from '@/services/telegram';
 import { useAppStore } from '@/stores/appStore';
 import { formatLocalizedDate, getTranslations } from '@/locales';
 
@@ -128,6 +129,7 @@ export const AdminOverviewTab: React.FC<{ data: OverviewData; onRefresh: () => v
         <h2 className="text-sm font-semibold">Recent Registrations</h2>
         <DataTable
           rows={data.recentUsers}
+          onRowClick={(u) => openTelegramUserProfile(u.tgId, u.username)}
           columns={[
             {
               key: 'name',
@@ -135,7 +137,10 @@ export const AdminOverviewTab: React.FC<{ data: OverviewData; onRefresh: () => v
               render: (u) => (
                 <div className="flex items-center gap-2">
                   <UserAvatar name={u.firstName} photoUrl={u.photoUrl} size="sm" />
-                  <span>{`${u.firstName}${u.username ? ` (@${u.username})` : ''}`}</span>
+                  <span className="font-medium text-[#2563EB] inline-flex items-center gap-1">
+                    {`${u.firstName}${u.username ? ` (@${u.username})` : ''}`}
+                    <AppIcon name="ExternalLink" size="xs" />
+                  </span>
                 </div>
               ),
             },

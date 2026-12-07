@@ -163,3 +163,30 @@ export function shareArticleViaTelegram(articleNumber: number, title: string, ex
     window.open(tgShare, '_blank', 'noopener,noreferrer');
   }
 }
+
+export function openTelegramUserProfile(tgId: number, username?: string | null): 'tme' | 'tg_scheme' | 'browser' {
+  const wa = getWebApp();
+  const cleanUser = username ? username.replace(/^@/, '').trim() : '';
+  if (cleanUser) {
+    const tmeUrl = `https://t.me/${cleanUser}`;
+    if (wa?.openTelegramLink) {
+      wa.openTelegramLink(tmeUrl);
+      return 'tme';
+    }
+    if (typeof window !== 'undefined') {
+      window.open(tmeUrl, '_blank', 'noopener,noreferrer');
+    }
+    return 'browser';
+  }
+
+  const tgUrl = `tg://user?id=${Number(tgId)}`;
+  if (typeof document !== 'undefined') {
+    const a = document.createElement('a');
+    a.href = tgUrl;
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+  return 'tg_scheme';
+}

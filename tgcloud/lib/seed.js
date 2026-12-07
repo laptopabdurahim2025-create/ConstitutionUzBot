@@ -223,9 +223,12 @@ export async function seedConstitutionData({ force = false } = {}) {
   };
 }
 
+const QUIZ_SEED_VERSION = 'v2_balanced_options';
+
 export async function seedQuizzesAndAchievements({ force = false } = {}) {
   const existingQCount = await db.$count(questions);
-  if (!force && existingQCount >= QUESTIONS_DATA.length) {
+  const quizVerRow = await db.select().from(appSettings).where(eq(appSettings.key, 'quizzes_seed_version')).get();
+  if (!force && quizVerRow?.value?.version === QUIZ_SEED_VERSION && existingQCount >= QUESTIONS_DATA.length) {
     const existingQuizCount = await db.$count(quizzes);
     const existingAchCount = await db.$count(achievements);
     if (existingQuizCount >= QUIZZES_DATA.length && existingAchCount >= ACHIEVEMENTS_DATA.length) {
@@ -284,10 +287,60 @@ export async function seedQuizzesAndAchievements({ force = false } = {}) {
     if (row) quizIdBySlug.set(qz.slug, row.id);
   }
 
-  if (force || existingQCount === 0) {
+  if (force || existingQCount === 0 || quizVerRow?.value?.version !== QUIZ_SEED_VERSION) {
     for (const q of QUESTIONS_DATA) {
       const existing = await db.select().from(questions).where(eq(questions.promptUz, q.promptUz)).get();
-      if (existing) continue;
+      if (existing) {
+        await db
+          .update(questions)
+          .set({
+            difficulty: q.difficulty,
+            promptRu: q.promptRu,
+            promptEn: q.promptEn,
+            explanationUz: q.explanationUz,
+            explanationRu: q.explanationRu,
+            explanationEn: q.explanationEn,
+            updatedAt: new Date(),
+          })
+          .where(eq(questions.id, existing.id))
+          .run();
+
+        const existingOpts = await db
+          .select()
+          .from(questionOptions)
+          .where(eq(questionOptions.questionId, existing.id))
+          .all();
+
+        for (let idx = 0; idx < q.options.length; idx++) {
+          const opt = q.options[idx];
+          const row = existingOpts.find((o) => o.optionIndex === idx);
+          if (row) {
+            await db
+              .update(questionOptions)
+              .set({
+                textUz: opt.uz,
+                textRu: opt.ru,
+                textEn: opt.en,
+                isCorrect: Boolean(opt.correct),
+              })
+              .where(eq(questionOptions.id, row.id))
+              .run();
+          } else {
+            await db
+              .insert(questionOptions)
+              .values({
+                questionId: existing.id,
+                optionIndex: idx,
+                textUz: opt.uz,
+                textRu: opt.ru,
+                textEn: opt.en,
+                isCorrect: Boolean(opt.correct),
+              })
+              .run();
+          }
+        }
+        continue;
+      }
       const [insertedQ] = await db
         .insert(questions)
         .values({
@@ -317,6 +370,19 @@ export async function seedQuizzesAndAchievements({ force = false } = {}) {
       }));
       await db.insert(questionOptions).values(optionRows).run();
     }
+
+    await db
+      .insert(appSettings)
+      .values({
+        key: 'quizzes_seed_version',
+        value: { version: QUIZ_SEED_VERSION, updatedAt: new Date().toISOString() },
+        description: 'Quiz bank seed version marker',
+      })
+      .onConflictDoUpdate({
+        target: appSettings.key,
+        set: { value: { version: QUIZ_SEED_VERSION, updatedAt: new Date().toISOString() } },
+      })
+      .run();
   }
 }
 

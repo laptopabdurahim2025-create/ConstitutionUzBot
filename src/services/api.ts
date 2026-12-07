@@ -294,23 +294,32 @@ async function handleBrowserPreviewFallback<T>(name: string, input: Record<strin
     case 'getQuiz': {
       if (input.action === 'start') {
         const count = Number(input.count || 5);
-        const pool = quizMod.QUESTIONS_DATA.slice(0, count).map((q, idx) => ({
-          id: idx + 1,
-          sectionId: q.sectionId,
-          articleNumber: q.articleNumber,
-          difficulty: q.difficulty,
-          promptUz: q.promptUz,
-          promptRu: q.promptRu,
-          promptEn: q.promptEn,
-          sourceArticleRef: `${q.articleNumber}-modda`,
-          options: q.options.map((o, oIdx) => ({
-            id: (idx + 1) * 10 + oIdx,
-            optionIndex: oIdx,
-            textUz: o.uz,
-            textRu: o.ru,
-            textEn: o.en,
-          })),
-        }));
+        const pool = [...quizMod.QUESTIONS_DATA]
+          .sort(() => Math.random() - 0.5)
+          .slice(0, count)
+          .map((q) => {
+            const qNum = quizMod.QUESTIONS_DATA.indexOf(q) + 1;
+            const opts = q.options
+              .map((o, oIdx) => ({
+                id: qNum * 10 + oIdx,
+                optionIndex: oIdx,
+                textUz: o.uz,
+                textRu: o.ru,
+                textEn: o.en,
+              }))
+              .sort(() => Math.random() - 0.5);
+            return {
+              id: qNum,
+              sectionId: q.sectionId,
+              articleNumber: q.articleNumber,
+              difficulty: q.difficulty,
+              promptUz: q.promptUz,
+              promptRu: q.promptRu,
+              promptEn: q.promptEn,
+              sourceArticleRef: `${q.articleNumber}-modda`,
+              options: opts,
+            };
+          });
         return {
           attempt: {
             id: 1,

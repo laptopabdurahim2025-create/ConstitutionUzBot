@@ -1,10 +1,11 @@
-import { db, EndpointError } from 'sdk';
+import { api, db, EndpointError } from 'sdk';
 import { eq } from 'sdk/db';
 import { users, admins } from '../schema.js';
 import { ensureCoreSeeded } from '../lib/seed.js';
 import { upsertTelegramUser } from '../lib/users.js';
 import { canModifyTargetAdmin, requireAdminPermission } from '../lib/permissions.js';
 import { logAudit } from '../lib/audit.js';
+import { escapeHtml } from '../lib/validation.js';
 
 export default async function (input, ctx) {
   await ensureCoreSeeded();
@@ -108,6 +109,18 @@ export default async function (input, ctx) {
     });
 
     return { admin: savedAdmin };
+  }
+
+  if (action === 'send_profile_link') {
+    const actor = await requireAdminPermission(ctx.initData.user.id, 'users.view');
+    const fullName = [targetUser.firstName, targetUser.lastName].filter(Boolean).join(' ').trim() || 'Foydalanuvchi';
+    const userLine = targetUser.username ? `@${escapeHtml(targetUser.username)}` : '<i>Username yoʻq</i>';
+    await api.sendMessage({
+      chat_id: actor.tgId,
+      text: `👤 <b>Foydalanuvchi profili:</b> <a href="tg://user?id=${targetUser.tgId}">${escapeHtml(fullName)}</a>\n🆔 Telegram ID: <code>${targetUser.tgId}</code>\n💬 Username: ${userLine}\n\n<i>Profilni ochish uchun ism ustiga bosing.</i>`,
+      parse_mode: 'HTML',
+    });
+    return { sent: true };
   }
 
   throw new EndpointError('Unknown user management action', { code: 'INVALID_ACTION' });

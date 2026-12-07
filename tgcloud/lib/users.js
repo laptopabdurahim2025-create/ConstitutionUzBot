@@ -68,7 +68,7 @@ async function notifyAdminsNewUser(newUser, now) {
     const text = [
       `🎉 <b>Yangi foydalanuvchi roʻyxatdan oʻtdi!</b>`,
       ``,
-      `👤 Ism: <b>${escapeHtml(fullName)}</b>`,
+      `👤 Ism: <a href="tg://user?id=${newUser.tgId}">${escapeHtml(fullName)}</a>`,
       `🆔 Telegram ID: <code>${newUser.tgId}</code>`,
       `💬 Username: ${usernameLine}`,
       `⏰ Vaqt (UTC): <code>${utcTime}</code>`,

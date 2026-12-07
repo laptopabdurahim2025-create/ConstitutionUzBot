@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AppIcon,
   Badge,
   Button,
   DataTable,
   Dialog,
+  IconButton,
   Input,
   Modal,
   Pagination,
@@ -13,6 +15,7 @@ import {
   UserAvatar,
 } from '@/components/ui';
 import { apiClient } from '@/services/api';
+import { openTelegramUserProfile } from '@/services/telegram';
 import { useAppStore } from '@/stores/appStore';
 import { formatLocalizedDate, getTranslations } from '@/locales';
 
@@ -161,6 +164,19 @@ export const AdminUsersTab: React.FC = () => {
     }
   };
 
+  const handleOpenTelegramProfile = async (tgId: number, username?: string | null) => {
+    const mode = openTelegramUserProfile(tgId, username);
+    if (mode === 'tg_scheme' && !username) {
+      // Also quietly send clickable tg://user mention link to admin's bot chat as guaranteed fallback
+      try {
+        await apiClient.adminUpdateUser({ action: 'send_profile_link', targetTgId: tgId });
+        pushToast('info', t.admin.profileLinkFallback);
+      } catch {
+        // ignore if bot chat unavailable
+      }
+    }
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row gap-2">
@@ -203,13 +219,26 @@ export const AdminUsersTab: React.FC = () => {
                 header: 'User',
                 render: (u) => (
                   <div className="flex items-center gap-2.5">
-                    <UserAvatar name={u.firstName} photoUrl={u.photoUrl} size="sm" />
-                    <div>
-                      <p className="font-semibold">{u.firstName}</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        {u.username ? `@${u.username}` : ''} · {u.tgId}
-                      </p>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenTelegramProfile(u.tgId, u.username);
+                      }}
+                      className="flex items-center gap-2.5 text-left group cursor-pointer"
+                      title={t.admin.openTelegramProfile}
+                    >
+                      <UserAvatar name={u.firstName} photoUrl={u.photoUrl} size="sm" />
+                      <div>
+                        <p className="font-semibold text-[#2563EB] group-hover:underline inline-flex items-center gap-1">
+                          {u.firstName}
+                          <AppIcon name="ExternalLink" size="xs" />
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {u.username ? `@${u.username}` : t.admin.noUsername} · {u.tgId}
+                        </p>
+                      </div>
+                    </button>
                   </div>
                 ),
               },
@@ -237,7 +266,21 @@ export const AdminUsersTab: React.FC = () => {
               {
                 key: 'status',
                 header: 'Status',
-                render: (u) => <Badge variant={u.status === 'active' ? 'success' : 'danger'}>{u.status}</Badge>,
+                render: (u) => (
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant={u.status === 'active' ? 'success' : 'danger'}>{u.status}</Badge>
+                    <IconButton
+                      icon="ExternalLink"
+                      label={t.admin.openTelegramProfile}
+                      size="sm"
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenTelegramProfile(u.tgId, u.username);
+                      }}
+                    />
+                  </div>
+                ),
               },
             ]}
           />
@@ -260,16 +303,31 @@ export const AdminUsersTab: React.FC = () => {
       >
         {selected && (
           <div className="space-y-4 text-xs">
-            <div className="flex items-center gap-3">
-              <UserAvatar name={selected.firstName} photoUrl={selected.photoUrl} size="lg" />
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-[var(--text-primary)] truncate">
-                  {selected.firstName} {selected.lastName || ''}
-                </p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  {selected.username ? `@${selected.username}` : 'No username'} · ID: {selected.tgId}
-                </p>
-              </div>
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => handleOpenTelegramProfile(selected.tgId, selected.username)}
+                className="flex items-center gap-3 min-w-0 text-left group cursor-pointer"
+              >
+                <UserAvatar name={selected.firstName} photoUrl={selected.photoUrl} size="lg" />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#2563EB] group-hover:underline truncate inline-flex items-center gap-1">
+                    {selected.firstName} {selected.lastName || ''}
+                    <AppIcon name="ExternalLink" size="xs" />
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {selected.username ? `@${selected.username}` : t.admin.noUsername} · ID: {selected.tgId}
+                  </p>
+                </div>
+              </button>
+              <Button
+                variant="outline"
+                size="sm"
+                icon="ExternalLink"
+                onClick={() => handleOpenTelegramProfile(selected.tgId, selected.username)}
+              >
+                Telegram
+              </Button>
             </div>
 
             <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-[var(--bg-subtle)]">

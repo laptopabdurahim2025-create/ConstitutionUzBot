@@ -61,6 +61,7 @@ export async function loadQuestionsForClient(questionIds) {
     .map((id) => {
       const q = qMap.get(id);
       if (!q) return null;
+      const rawOpts = optsByQ.get(q.id) || [];
       return {
         id: q.id,
         sectionId: q.sectionId,
@@ -70,7 +71,7 @@ export async function loadQuestionsForClient(questionIds) {
         promptRu: q.promptRu,
         promptEn: q.promptEn,
         sourceArticleRef: q.sourceArticleRef,
-        options: (optsByQ.get(q.id) || []).sort((a, b) => a.optionIndex - b.optionIndex),
+        options: shuffleArray(rawOpts),
       };
     })
     .filter(Boolean);
